@@ -1,0 +1,81 @@
+name: Build and Release grav1synth (Windows)
+
+on:
+  workflow_dispatch:
+  push:
+    branches:
+      - main
+    tags:
+      - 'v*'
+
+permissions:
+  contents: write
+
+jobs:
+  build-windows:
+    runs-on: windows-latest
+    strategy:
+      matrix:
+        include:
+          - variant: portable
+            rustflags: ""
+          - variant: x86-64-v3
+            rustflags: "-C target-cpu=x86-64-v3"
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+        with:
+          fetch-depth: 100
+
+      - name: Install Rust
+        uses: dtolnay/rust-toolchain@stable
+
+      - name: Download and extract FFmpeg full_build-shared
+        shell: pwsh
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh release download --repo GyanD/codexffmpeg --pattern "*full_build-shared.7z" -O ffmpeg.7z
+          7z x ffmpeg.7z -o"C:\ffmpeg"
+          $dir = (Get-ChildItem "C:\ffmpeg" -Directory | Select-Object -First 1).FullName
+          "FFMPEG_DIR=$dir" >> "$env:GITHUB_ENV"
+          "$dir\bin" >> "$env:GITHUB_PATH"
+
+      - name: Build grav1synth (${{ matrix.variant }})
+        shell: pwsh
+        env:
+          LIBCLANG_PATH: 'C:\Program Files\LLVM\bin'
+          RUSTFLAGS: ${{ matrix.rustflags }}
+        run: cargo build --release
+
+      - name: Package zip
+        shell: pwsh
+        run: |
+          New-Item -ItemType Directory -Path "dist"
+          Copy-Item "target\release\grav1synth.exe" -Destination "dist\"
+          Copy-Item "$env:FFMPEG_DIR\bin\*.dll" -Destination "dist\"
+          Compress-Archive -Path "dist\*" -DestinationPath "grav1synth-windows-${{ matrix.variant }}.zip"
+
+      - name: Upload artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: grav1synth-windows-${{ matrix.variant }}
+          path: grav1synth-windows-${{ matrix.variant }}.zip
+
+  release:
+    needs: [build-windows]
+    runs-on: ubuntu-latest
+    steps:
+      - name: Download all artifacts
+        uses: actions/download-artifact@v4
+        with:
+          path: release-assets
+          merge-multiple: true
+
+      - name: Publish GitHub Release
+        uses: softprops/action-gh-release@v2
+        with:
+          tag_name: 'build-${{ github.run_number }}'
+          name: 'grav1synth Windows Build ${{ github.run_number }}'
+          files: 'release-assets/*'
