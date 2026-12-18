@@ -44,7 +44,7 @@ jobs:
       - name: Build static FFmpeg
         run: |
           cd ffmpeg-src
-          export COMMON_FLAGS="-O3 -march=x86-64-v3 -pipe -flto=thin -ffp-contract=fast -fomit-frame-pointer"
+          export COMMON_FLAGS="-O3 -march=x86-64-v3 -pipe -ffp-contract=fast -fomit-frame-pointer"
           export CFLAGS="$COMMON_FLAGS"
           export CXXFLAGS="$COMMON_FLAGS"
           export PKG_CONFIG_PATH="/clang64/lib/pkgconfig:/usr/local/gnu-prefix/lib/pkgconfig"
