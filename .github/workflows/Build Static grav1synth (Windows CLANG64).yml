@@ -75,7 +75,7 @@ jobs:
           export PKG_CONFIG_ALL_STATIC=1
           export LIBCLANG_PATH="$(cygpath -w /clang64/bin)"
           export BINDGEN_EXTRA_CLANG_ARGS="--target=x86_64-w64-mingw32 -I$(cygpath -w /clang64/include)"
-          export RUSTFLAGS="-C target-cpu=x86-64-v3 -C opt-level=3 -C target-feature=+crt-static -L native=$(cygpath -w /clang64/lib)"
+          export RUSTFLAGS="-C target-cpu=x86-64-v3 -C opt-level=3 -C target-feature=+crt-static -L native=$(cygpath -w /usr/local/gnu-prefix/lib) -L native=$(cygpath -w /clang64/lib) -l static=swresample -l static=dav1d"
 
           mkdir -p .cargo
           cat << 'EOF' > .cargo/config.toml
