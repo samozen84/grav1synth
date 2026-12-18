@@ -68,9 +68,11 @@ jobs:
 
       - name: Build static grav1synth.exe
         run: |
-          export PATH="/c/Users/runneradmin/.cargo/bin:$PATH"
+          export PATH="/c/Users/runneradmin/.cargo/bin:/clang64/bin:$PATH"
           export PKG_CONFIG_PATH="/usr/local/gnu-prefix/lib/pkgconfig:/clang64/lib/pkgconfig"
+          export PKG_CONFIG_ALLOW_CROSS=1
           export PKG_CONFIG_ALL_STATIC=1
+          export LIBCLANG_PATH="$(cygpath -w /clang64/bin)"
           export RUSTFLAGS="-C target-cpu=x86-64-v3 -C opt-level=3 -C target-feature=+crt-static"
 
           mkdir -p .cargo
