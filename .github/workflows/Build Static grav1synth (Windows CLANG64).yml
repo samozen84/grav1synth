@@ -22,6 +22,13 @@ jobs:
       - name: Checkout grav1synth
         uses: actions/checkout@v4
 
+      - name: Checkout FFmpeg source
+        uses: actions/checkout@v4
+        with:
+          repository: FFmpeg/FFmpeg
+          ref: release/7.1
+          path: ffmpeg-src
+
       - name: Setup MSYS2 CLANG64
         uses: msys2/setup-msys2@v2
         with:
@@ -33,12 +40,10 @@ jobs:
             mingw-w64-clang-x86_64-nasm
             mingw-w64-clang-x86_64-pkg-config
             mingw-w64-clang-x86_64-dav1d
-            git
 
       - name: Build static FFmpeg
         run: |
-          git clone --depth 1 --branch release/7.1 https://ffmpeg.org /tmp/ffmpeg
-          cd /tmp/ffmpeg
+          cd ffmpeg-src
           export COMMON_FLAGS="-O3 -march=x86-64-v3 -pipe -flto=thin -ffp-contract=fast -fomit-frame-pointer"
           export CFLAGS="$COMMON_FLAGS"
           export CXXFLAGS="$COMMON_FLAGS"
