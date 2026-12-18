@@ -21,8 +21,10 @@ jobs:
 
       - name: Download prebuilt FFmpeg dev libraries
         shell: pwsh
+        env:
+          GH_TOKEN: ${{ github.token }}
         run: |
-          curl.exe -fL -o ffmpeg.zip "https://github.com"
+          gh release download latest --repo BtbN/FFmpeg-Builds --pattern "ffmpeg-master-latest-win64-gpl-shared.zip" -O ffmpeg.zip
           7z x ffmpeg.zip -o"C:\ffmpeg"
           $dir = (Get-ChildItem "C:\ffmpeg" -Directory | Select-Object -First 1).FullName
           "FFMPEG_DIR=$dir" >> "$env:GITHUB_ENV"
