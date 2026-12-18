@@ -19,24 +19,28 @@ jobs:
       - name: Install Rust
         uses: dtolnay/rust-toolchain@stable
 
-      - name: Install FFmpeg via vcpkg
-        uses: lukka/run-vcpkg@v11
-        with:
-          vcpkgGitCommitId: 'c8696863d371ab7f46e213d8f5ca923c4aef2a00'
-          vcpkgArguments: 'ffmpeg:x64-windows-static-md'
+      - name: Download prebuilt FFmpeg dev libraries
+        shell: pwsh
+        run: |
+          curl.exe -fL -o ffmpeg.zip "https://github.com"
+          7z x ffmpeg.zip -o"C:\ffmpeg"
+          $dir = (Get-ChildItem "C:\ffmpeg" -Directory | Select-Object -First 1).FullName
+          "FFMPEG_DIR=$dir" >> "$env:GITHUB_ENV"
+          "$dir\bin" >> "$env:GITHUB_PATH"
 
       - name: Build release binary
         shell: pwsh
         env:
-          VCPKG_ROOT: ${{ env.VCPKG_ROOT }}
-          VCPKGRS_TRIPLET: x64-windows-static-md
-          VCPKGRS_DYNAMIC: 0
           LIBCLANG_PATH: 'C:\Program Files\LLVM\bin'
         run: cargo build --release
 
       - name: Package Windows zip
         shell: pwsh
-        run: Compress-Archive -Path target/release/grav1synth.exe -DestinationPath grav1synth-windows-x64.zip
+        run: |
+          New-Item -ItemType Directory -Path "dist-win"
+          Copy-Item "target\release\grav1synth.exe" -Destination "dist-win\"
+          Copy-Item "$env:FFMPEG_DIR\bin\*.dll" -Destination "dist-win\"
+          Compress-Archive -Path "dist-win\*" -DestinationPath "grav1synth-windows-x64.zip"
 
       - name: Upload Windows artifact
         uses: actions/upload-artifact@v4
