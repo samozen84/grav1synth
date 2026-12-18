@@ -29,7 +29,8 @@ jobs:
         shell: pwsh
         env:
           VCPKG_ROOT: ${{ env.VCPKG_ROOT }}
-          FFMPEG_DIR: ${{ github.workspace }}/vcpkg_installed/x64-windows-static-md
+          VCPKGRS_TRIPLET: x64-windows-static-md
+          VCPKGRS_DYNAMIC: 0
           LIBCLANG_PATH: 'C:\Program Files\LLVM\bin'
         run: cargo build --release
 
