@@ -1,0 +1,106 @@
+name: Build Static grav1synth (Windows CLANG64)
+
+on:
+  workflow_dispatch:
+  push:
+    branches:
+      - main
+    tags:
+      - 'v*'
+
+permissions:
+  contents: write
+
+jobs:
+  build-windows-static:
+    runs-on: windows-latest
+    defaults:
+      run:
+        shell: msys2 {0}
+
+    steps:
+      - name: Checkout grav1synth
+        uses: actions/checkout@v4
+
+      - name: Setup MSYS2 CLANG64
+        uses: msys2/setup-msys2@v2
+        with:
+          msystem: CLANG64
+          update: true
+          install: >-
+            base-devel
+            mingw-w64-clang-x86_64-toolchain
+            mingw-w64-clang-x86_64-nasm
+            mingw-w64-clang-x86_64-pkg-config
+            mingw-w64-clang-x86_64-dav1d
+            git
+
+      - name: Build static FFmpeg
+        run: |
+          git clone --depth 1 --branch release/7.1 https://ffmpeg.org /tmp/ffmpeg
+          cd /tmp/ffmpeg
+          export COMMON_FLAGS="-O3 -march=x86-64-v3 -pipe -flto=thin -ffp-contract=fast -fomit-frame-pointer"
+          export CFLAGS="$COMMON_FLAGS"
+          export CXXFLAGS="$COMMON_FLAGS"
+          export PKG_CONFIG_PATH="/clang64/lib/pkgconfig:/usr/local/gnu-prefix/lib/pkgconfig"
+
+          ./configure \
+            --prefix=/usr/local/gnu-prefix \
+            --cc=clang \
+            --cxx=clang++ \
+            --enable-static \
+            --disable-shared \
+            --disable-programs \
+            --disable-doc \
+            --enable-libdav1d
+          make -j$(nproc)
+          make install
+
+      - name: Install Rust gnullvm toolchain
+        uses: dtolnay/rust-toolchain@stable
+        with:
+          targets: x86_64-pc-windows-gnullvm
+
+      - name: Build static grav1synth.exe
+        run: |
+          export PATH="/c/Users/runneradmin/.cargo/bin:$PATH"
+          export PKG_CONFIG_PATH="/usr/local/gnu-prefix/lib/pkgconfig:/clang64/lib/pkgconfig"
+          export PKG_CONFIG_ALL_STATIC=1
+          export RUSTFLAGS="-C target-cpu=x86-64-v3 -C opt-level=3 -C target-feature=+crt-static"
+
+          mkdir -p .cargo
+          cat << 'EOF' > .cargo/config.toml
+          [target.x86_64-pc-windows-gnullvm]
+          linker = "clang.exe"
+          ar = "llvm-ar.exe"
+          EOF
+
+          cargo build --release --target x86_64-pc-windows-gnullvm
+
+      - name: Package standalone zip
+        shell: pwsh
+        run: |
+          Compress-Archive -Path "target\x86_64-pc-windows-gnullvm\release\grav1synth.exe" -DestinationPath "grav1synth-windows-x86-64-v3-static.zip"
+
+      - name: Upload artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: grav1synth-windows-static
+          path: grav1synth-windows-x86-64-v3-static.zip
+
+  release:
+    needs: [build-windows-static]
+    runs-on: ubuntu-latest
+    steps:
+      - name: Download artifact
+        uses: actions/download-artifact@v4
+        with:
+          path: release-assets
+          merge-multiple: true
+
+      - name: Publish GitHub Release
+        uses: softprops/action-gh-release@v2
+        with:
+          tag_name: 'static-build-${{ github.run_number }}'
+          name: 'grav1synth Static Windows Build ${{ github.run_number }}'
+          files: 'release-assets/*'
