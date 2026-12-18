@@ -5,8 +5,6 @@ on:
   push:
     branches:
       - main
-    tags:
-      - 'v*'
 
 permissions:
   contents: write
@@ -32,7 +30,7 @@ jobs:
         env:
           VCPKG_ROOT: ${{ env.VCPKG_ROOT }}
           FFMPEG_DIR: ${{ github.workspace }}/vcpkg_installed/x64-windows-static-md
-          LIBCLANG_PATH: C:\Program Files\LLVM\bin
+          LIBCLANG_PATH: 'C:\Program Files\LLVM\bin'
         run: cargo build --release
 
       - name: Package Windows zip
@@ -88,12 +86,12 @@ jobs:
       - name: Download all artifacts
         uses: actions/download-artifact@v4
         with:
-          path: release-assets 
+          path: release-assets
           merge-multiple: true
 
-       - name: Publish GitHub Release
+      - name: Publish GitHub Release
         uses: softprops/action-gh-release@v2
         with:
-          tag_name: build-${{ github.run_number }}
-          name: 'grav1synth Build #${{ github.run_number }}'
-          files: release-assets/*
+          tag_name: 'build-${{ github.run_number }}'
+          name: 'grav1synth Build ${{ github.run_number }}'
+          files: 'release-assets/*'
