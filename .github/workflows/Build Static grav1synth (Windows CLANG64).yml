@@ -69,11 +69,13 @@ jobs:
       - name: Build static grav1synth.exe
         run: |
           export PATH="/c/Users/runneradmin/.cargo/bin:/clang64/bin:$PATH"
-          export PKG_CONFIG_PATH="/usr/local/gnu-prefix/lib/pkgconfig:/clang64/lib/pkgconfig"
+          export FFMPEG_DIR="$(cygpath -w /usr/local/gnu-prefix)"
+          export PKG_CONFIG_PATH="$(cygpath -w /usr/local/gnu-prefix/lib/pkgconfig);$(cygpath -w /clang64/lib/pkgconfig)"
           export PKG_CONFIG_ALLOW_CROSS=1
           export PKG_CONFIG_ALL_STATIC=1
           export LIBCLANG_PATH="$(cygpath -w /clang64/bin)"
-          export RUSTFLAGS="-C target-cpu=x86-64-v3 -C opt-level=3 -C target-feature=+crt-static"
+          export BINDGEN_EXTRA_CLANG_ARGS="--target=x86_64-w64-mingw32 -I$(cygpath -w /clang64/include)"
+          export RUSTFLAGS="-C target-cpu=x86-64-v3 -C opt-level=3 -C target-feature=+crt-static -L native=$(cygpath -w /clang64/lib)"
 
           mkdir -p .cargo
           cat << 'EOF' > .cargo/config.toml
