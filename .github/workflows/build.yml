@@ -1,10 +1,12 @@
-name: Build grav1synth
+name: Build and Release grav1synth
 
 on:
   workflow_dispatch:
   push:
     branches:
       - main
+    tags:
+      - 'v*'
 
 permissions:
   contents: write
@@ -33,11 +35,15 @@ jobs:
           LIBCLANG_PATH: C:\Program Files\LLVM\bin
         run: cargo build --release
 
-      - name: Upload Windows binary
+      - name: Package Windows zip
+        shell: pwsh
+        run: Compress-Archive -Path target/release/grav1synth.exe -DestinationPath grav1synth-windows-x64.zip
+
+      - name: Upload Windows artifact
         uses: actions/upload-artifact@v4
         with:
           name: grav1synth-windows-x64
-          path: target/release/grav1synth.exe
+          path: grav1synth-windows-x64.zip
 
   build-linux-x64:
     runs-on: ubuntu-latest
@@ -66,8 +72,28 @@ jobs:
       - name: Build release binary
         run: cargo build --release
 
-      - name: Upload Linux binary
+      - name: Package Linux tar.gz
+        run: tar -czvf grav1synth-linux-x64.tar.gz -C target/release grav1synth
+
+      - name: Upload Linux artifact
         uses: actions/upload-artifact@v4
         with:
           name: grav1synth-linux-x64
-          path: target/release/grav1synth
+          path: grav1synth-linux-x64.tar.gz
+
+  release:
+    needs: [build-windows-x64, build-linux-x64]
+    runs-on: ubuntu-latest
+    steps:
+      - name: Download all artifacts
+        uses: actions/download-artifact@v4
+        with:
+          path: release-assets
+          merge-multiple: true
+
+      - name: Publish GitHub Release
+        uses: softprops/action-gh-release@v2
+        with:
+          tag_name: ${{ startsWith(github.ref, 'refs/tags/') && github.ref_name || format('build-{0}', github.run_number) }}
+          name: ${{ startsWith(github.ref, 'refs/tags/') && github.ref_name || format('grav1synth Build #{0}', github.run_number) }}
+          files: release-assets/*
